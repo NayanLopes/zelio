@@ -17,6 +17,7 @@ rotas.post('/', (req, res) => {
     telefone:    [regra.obrigatorio, regra.texto(20)],
     cidade:      [regra.obrigatorio, regra.texto(80)],
     bairro:      [regra.obrigatorio, regra.texto(80)],
+    moradores:   [regra.texto(300)],
     senha:       [regra.texto(72)],
   });
   const criada = s.criar(dados);
@@ -33,6 +34,7 @@ rotas.patch('/:id', autenticar, exigirMesmaFamilia, (req, res) => {
     telefone:    [regra.texto(20)],
     cidade:      [regra.texto(80)],
     bairro:      [regra.texto(80)],
+    moradores:   [regra.texto(300)],
   });
   res.json(s.atualizar(idNumerico(req.params.id), dados));
 });
@@ -40,6 +42,17 @@ rotas.patch('/:id', autenticar, exigirMesmaFamilia, (req, res) => {
 rotas.delete('/:id', autenticar, exigirMesmaFamilia, (req, res) => {
   s.remover(idNumerico(req.params.id));
   res.status(204).end();
+});
+
+rotas.post('/:id/documento', autenticar, exigirMesmaFamilia, (req, res) => {
+  res.status(201).json(s.enviarDocumento(idNumerico(req.params.id)));
+});
+
+rotas.patch('/:id/verificacao', autenticar, exigirPapel('admin'), (req, res) => {
+  const { status_verificacao } = validar(req.body, {
+    status_verificacao: [regra.obrigatorio, regra.umDe(['pendente', 'aprovado', 'reprovado'])],
+  });
+  res.json(s.definirVerificacao(idNumerico(req.params.id), status_verificacao));
 });
 
 rotas.get('/:id/idosos', autenticar, exigirMesmaFamilia, (req, res) => res.json(s.listarIdosos(idNumerico(req.params.id))));

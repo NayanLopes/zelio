@@ -3,6 +3,8 @@ const { Router } = require('express');
 const s = require('../servicos/plantoes');
 const avaliacoes = require('../servicos/avaliacoes');
 const avisos = require('../servicos/avisos');
+const registros = require('../servicos/registros');
+const AppError = require('../erros/AppError');
 const { validar, regra, idNumerico } = require('../middlewares/validacao');
 const { autenticar, exigirPapel, exigirParteDoPlantao, exigirCuidadorDoPlantao,
         exigirQuemPodeMudarStatus } = require('../middlewares/autenticacao');
@@ -68,6 +70,12 @@ rotas.post('/:id/avisos', autenticar, exigirCuidadorDoPlantao, (req, res) => {
   });
   const criado = avisos.criar(idNumerico(req.params.id), dados);
   res.status(201).location(`/plantoes/${req.params.id}/avisos`).json(criado);
+});
+
+rotas.post('/:id/registros', autenticar, exigirParteDoPlantao, (req, res) => {
+  if (req.usuario.papel === 'admin') throw new AppError(403, 'So a familia e o cuidador registram inicio e fim');
+  const { tipo } = validar(req.body, { tipo: [regra.obrigatorio, regra.umDe(['inicio', 'fim'])] });
+  res.status(201).json(registros.criar(idNumerico(req.params.id), req.usuario.papel, tipo));
 });
 
 module.exports = rotas;

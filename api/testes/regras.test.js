@@ -11,6 +11,7 @@ const familias = require('../src/servicos/familias');
 const plantoes = require('../src/servicos/plantoes');
 const avaliacoes = require('../src/servicos/avaliacoes');
 const avisos = require('../src/servicos/avisos');
+const registros = require('../src/servicos/registros');
 
 let aprovado, pendente, idoso;
 
@@ -27,7 +28,9 @@ before(() => {
     cidade: 'Quixada', bairro: 'Centro', valor_diaria: 110, valor_hora: 18 });
 
   const fam = familias.criar({ responsavel: 'Marcia', email: 'm@e.com', telefone: '7777',
-    cidade: 'Quixada', bairro: 'Centro' });
+    cidade: 'Quixada', bairro: 'Centro', moradores: 'Marcia e o pai' });
+  familias.enviarDocumento(fam.id);
+  familias.definirVerificacao(fam.id, 'aprovado');
   idoso = familias.adicionarIdoso(fam.id, { nome: 'Antonio', idade: 82, condicao: 'Alzheimer inicial' });
 });
 
@@ -261,6 +264,8 @@ test('idoso: uma familia nao alcanca o idoso de outra', () => {
 test('idoso: so sai do cadastro quem nunca teve plantao', () => {
   const fam = familias.criar({ responsavel: 'Socorro', email: 'socorro@e.com', telefone: '1',
     cidade: 'Quixada', bairro: 'Centro' });
+  familias.enviarDocumento(fam.id);
+  familias.definirVerificacao(fam.id, 'aprovado');
   const semPlantao = familias.adicionarIdoso(fam.id, { nome: 'Maria', idade: 80 });
   const comPlantao = familias.adicionarIdoso(fam.id, { nome: 'Joao', idade: 85 });
   const p = plantoes.criar(plantaoBase({ idoso_id: comPlantao.id,
@@ -280,4 +285,82 @@ test('plantao: a resposta traz a familia para o lado do cuidador', () => {
   assert.equal(p.familia.id, p.idoso.familia_id);
   assert.equal(p.familia.email, undefined, 'contato da familia nao vaza no resumo');
   plantoes.remover(p.id);
+});
+
+test('RF13: familia sem verificacao nao solicita plantao', () => {
+  const fam = familias.criar({ responsavel: 'Ines', email: 'ines@e.com', telefone: '1',
+    cidade: 'Quixada', bairro: 'Centro' });
+  const i = familias.adicionarIdoso(fam.id, { nome: 'Raimundo', idade: 88 });
+  const pedido = plantaoBase({ idoso_id: i.id, data_inicio: '2027-05-01', data_fim: '2027-05-01' });
+
+  assert.equal(fam.status_verificacao, 'pendente');
+  assert.throws(() => plantoes.criar(pedido), (e) => e.status === 409 && /nao foi verificada/.test(e.message));
+
+  assert.throws(() => familias.definirVerificacao(fam.id, 'aprovado'),
+    (e) => e.status === 409 && /documento com foto/.test(e.message), 'sem documento nao ha o que aprovar');
+
+  familias.enviarDocumento(fam.id);
+  familias.definirVerificacao(fam.id, 'reprovado');
+  assert.throws(() => plantoes.criar(pedido), (e) => e.status === 409);
+
+  const reenviada = familias.enviarDocumento(fam.id);
+  assert.equal(reenviada.status_verificacao, 'pendente', 'documento novo volta para a fila');
+  familias.definirVerificacao(fam.id, 'aprovado');
+  const p = plantoes.criar(pedido);
+  assert.equal(p.status, 'solicitado');
+  plantoes.remover(p.id);
+});
+
+test('RF14: o cuidador ve quem e a familia antes de aceitar', () => {
+  const p = plantoes.criar(plantaoBase({ data_inicio: '2027-06-01', data_fim: '2027-06-01' }));
+  assert.equal(p.status, 'solicitado');
+  assert.equal(p.familia.responsavel, 'Marcia');
+  assert.equal(p.familia.bairro, 'Centro');
+  assert.equal(p.familia.moradores, 'Marcia e o pai');
+  assert.equal(p.familia.status_verificacao, 'aprovado');
+  assert.ok('nota_media' in p.familia && 'total_avaliacoes' in p.familia);
+  assert.equal(p.familia.telefone, undefined, 'contato so depois do aceite, fora do resumo');
+  plantoes.remover(p.id);
+});
+
+test('RF14: a reputacao da familia vem das avaliacoes feitas pelos cuidadores', () => {
+  const fam = familias.criar({ responsavel: 'Helena', email: 'helena@e.com', telefone: '1',
+    cidade: 'Quixada', bairro: 'Centro' });
+  familias.enviarDocumento(fam.id);
+  familias.definirVerificacao(fam.id, 'aprovado');
+  const i = familias.adicionarIdoso(fam.id, { nome: 'Otacilio', idade: 90 });
+  const p = plantoes.criar(plantaoBase({ idoso_id: i.id, data_inicio: '2027-07-01', data_fim: '2027-07-01' }));
+  plantoes.mudarStatus(p.id, 'aceito');
+  plantoes.mudarStatus(p.id, 'concluido');
+  avaliacoes.criar(p.id, { autor: 'familia', nota: 2 });
+  avaliacoes.criar(p.id, { autor: 'cuidador', nota: 4 });
+
+  const vista = plantoes.buscarPorId(p.id).familia;
+  assert.equal(vista.nota_media, 4, 'so a nota dada pelo cuidador conta para a familia');
+  assert.equal(vista.total_avaliacoes, 1);
+});
+
+test('RF15: inicio e fim registrados pelas duas partes no plantao aceito', () => {
+  const p = plantoes.criar(plantaoBase({ data_inicio: '2027-08-01', data_fim: '2027-08-01' }));
+
+  assert.throws(() => registros.criar(p.id, 'cuidador', 'inicio'),
+    (e) => e.status === 409 && /plantao 'aceito'/.test(e.message), 'antes do aceite nao ha registro');
+
+  plantoes.mudarStatus(p.id, 'aceito');
+  assert.throws(() => registros.criar(p.id, 'cuidador', 'fim'),
+    (e) => e.status === 409 && /inicio antes do fim/.test(e.message));
+
+  registros.criar(p.id, 'cuidador', 'inicio');
+  assert.throws(() => registros.criar(p.id, 'cuidador', 'inicio'),
+    (e) => e.status === 409 && /ja registrou/.test(e.message));
+  registros.criar(p.id, 'familia', 'inicio');
+  registros.criar(p.id, 'cuidador', 'fim');
+  const final = registros.criar(p.id, 'familia', 'fim');
+
+  assert.deepEqual(final.registros.map((r) => `${r.parte}:${r.tipo}`).sort(),
+    ['cuidador:fim', 'cuidador:inicio', 'familia:fim', 'familia:inicio']);
+  assert.ok(final.registros.every((r) => !Number.isNaN(Date.parse(r.registrado_em))));
+
+  plantoes.mudarStatus(p.id, 'concluido');
+  assert.throws(() => registros.criar(p.id, 'familia', 'inicio'), (e) => e.status === 409);
 });
