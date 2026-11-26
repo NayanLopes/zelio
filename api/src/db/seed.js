@@ -35,9 +35,13 @@ for (const c of cuidadores) {
   insDoc.run(id, 'certificado', st);
 }
 
-const insFam = db.prepare('INSERT INTO familias (responsavel, email, telefone, cidade, bairro) VALUES (?, ?, ?, ?, ?)');
-const f1 = Number(insFam.run('Marcia Sousa', 'marcia@exemplo.com', '(88) 99612-4408', 'Quixadá', 'Centro').lastInsertRowid);
-const f2 = Number(insFam.run('Antonio Ribeiro', 'antonio@exemplo.com', '(88) 99612-7720', 'Quixadá', 'Planalto').lastInsertRowid);
+const insFam = db.prepare(`INSERT INTO familias
+  (responsavel, email, telefone, cidade, bairro, moradores, status_verificacao, documento_enviado_em)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+const f1 = Number(insFam.run('Marcia Sousa', 'marcia@exemplo.com', '(88) 99612-4408', 'Quixadá', 'Centro',
+  'Marcia, o pai Antonio e um cachorro de porte médio', 'aprovado', '2026-08-30T14:00:00.000Z').lastInsertRowid);
+const f2 = Number(insFam.run('Antonio Ribeiro', 'antonio@exemplo.com', '(88) 99612-7720', 'Quixadá', 'Planalto',
+  'Antonio, a esposa Cicera e um neto de 15 anos', 'pendente', null).lastInsertRowid);
 
 const insIdo = db.prepare('INSERT INTO idosos (familia_id, nome, idade, condicao) VALUES (?, ?, ?, ?)');
 const i1 = Number(insIdo.run(f1, 'Antonio Sousa', 82, 'Alzheimer inicial, anda com apoio').lastInsertRowid);

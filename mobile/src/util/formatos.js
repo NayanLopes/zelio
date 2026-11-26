@@ -56,6 +56,14 @@ export function periodo(plantao) {
   return `${dias}, das ${plantao.hora_inicio} às ${plantao.hora_fim}`;
 }
 
+export function dataHora(iso) {
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return '';
+  const dia = String(data.getDate()).padStart(2, '0');
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  return `${dia}/${mes} às ${horaDaMensagem(iso)}`;
+}
+
 export function horaDaMensagem(iso) {
   const data = new Date(iso);
   if (Number.isNaN(data.getTime())) return '';

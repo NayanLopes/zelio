@@ -32,8 +32,11 @@ No Zelio, Márcia filtra cuidadores pela condição clínica que o pai tem, abre
 - Conversa em tempo real entre família e cuidador.
 - Atualização da lista de plantões no outro aparelho quando o estado muda.
 - Envio de documentos pelo cuidador e aprovação do cadastro pelo administrador.
+- Verificação da identidade da família antes de ela poder solicitar plantão.
+- Dados da família visíveis ao cuidador antes do aceite: bairro, quem mora na casa e reputação.
+- Registro de início e fim do plantão pelas duas partes.
 
-**Regras de negócio.** O cuidador só aparece na busca depois de aprovado. O plantão só é confirmado com o aceite do cuidador. A avaliação só existe depois da conclusão, uma por lado. O preço é calculado no servidor. Um cuidador não recebe dois plantões no mesmo período.
+**Regras de negócio.** O cuidador só aparece na busca depois de aprovado. A família só solicita plantão depois de verificada. O plantão só é confirmado com o aceite do cuidador. A avaliação só existe depois da conclusão, uma por lado. O preço é calculado no servidor. Um cuidador não recebe dois plantões no mesmo período.
 
 ### API REST
 
@@ -48,7 +51,7 @@ npm run db:reset
 npm start
 ```
 
-A API sobe em `http://localhost:3000`. As variáveis de ambiente são opcionais: `PORT` (padrão 3000) e `DB_ARQUIVO` (padrão `./zelio.db`). `npm run db:reset` recria o banco com dados de exemplo. `npm test` roda os 25 testes das regras de negócio.
+A API sobe em `http://localhost:3000`. As variáveis de ambiente são opcionais: `PORT` (padrão 3000) e `DB_ARQUIVO` (padrão `./zelio.db`). `npm run db:reset` recria o banco com dados de exemplo. `npm test` roda os 29 testes das regras de negócio.
 
 Usuários de exemplo, todos com a senha `zelio123`:
 
@@ -66,11 +69,12 @@ Usuários de exemplo, todos com a senha `zelio123`:
 | `cuidadores` | nome, e-mail, telefone, cidade, bairro, anos de experiência, valor da diária, valor da hora, status de verificação |
 | `especialidades` | nome da condição clínica. Relação N:N com cuidadores |
 | `documentos` | cuidador, tipo, status da conferência, data de envio |
-| `familias` | responsável, e-mail, telefone, cidade, bairro |
+| `familias` | responsável, e-mail, telefone, cidade, bairro, quem mora na casa, status de verificação, data de envio do documento |
 | `idosos` | família, nome, idade, condição |
 | `plantoes` | cuidador, idoso, modalidade, período, horário, valor total, status |
 | `avaliacoes` | plantão, autor, nota de 1 a 5, comentário |
 | `avisos` | plantão, tipo (atraso ou cancelamento), minutos de atraso, mensagem |
+| `registros` | plantão, parte (família ou cuidador), tipo (início ou fim), horário |
 | `usuarios` | e-mail, senha derivada com `scrypt`, papel, vínculo com família ou cuidador |
 | `sessoes` | usuário, resumo SHA-256 do token, validade |
 
@@ -94,12 +98,15 @@ Usuários de exemplo, todos com a senha `zelio123`:
 | GET, PATCH, DELETE | `/familias/:id` | Consulta, atualiza e remove a família |
 | GET, POST | `/familias/:id/idosos` | Lista e cadastra idosos |
 | PATCH, DELETE | `/familias/:id/idosos/:idosoId` | Atualiza e remove um idoso |
+| POST | `/familias/:id/documento` | Família envia o documento com foto |
+| PATCH | `/familias/:id/verificacao` | Administrador aprova ou reprova a família |
 | GET | `/plantoes` | Plantões de quem está autenticado, com filtro `status` |
 | POST | `/plantoes` | Família solicita um plantão |
 | PATCH | `/plantoes/:id/status` | Muda o estado, dentro das transições permitidas |
 | DELETE | `/plantoes/:id` | Remove um plantão não concluído |
 | GET, POST | `/plantoes/:id/avaliacoes` | Lista e registra avaliações |
 | GET, POST | `/plantoes/:id/avisos` | Lista e registra avisos de atraso ou cancelamento |
+| POST | `/plantoes/:id/registros` | Família ou cuidador registra o início ou o fim do plantão |
 
 Exemplo de entrada e saída, `POST /plantoes` com `Authorization: Bearer <token>`:
 

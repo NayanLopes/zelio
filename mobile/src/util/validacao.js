@@ -77,6 +77,11 @@ export function errosDoServidor(detalhes, nomes = {}) {
 const MENSAGENS_DE_REGRA = [
   [/ja tem plantao em aberto nesse periodo/, 'Este cuidador já tem plantão nesse período. Escolha outras datas.'],
   [/ainda nao foi aprovado/, 'Este cuidador ainda não foi aprovado pela administração.'],
+  [/familia ainda nao foi verificada/, 'Sua identidade ainda não foi verificada. Envie o documento em Minha conta e aguarde a aprovação.'],
+  [/ainda nao enviou o documento/, 'A família ainda não enviou o documento com foto.'],
+  [/ja registrou o/, 'Esse registro já foi feito.'],
+  [/inicio antes do fim/, 'Registre o início antes do fim.'],
+  [/So e possivel registrar/, 'Só é possível registrar em um plantão confirmado.'],
   [/ja avaliou este plantao/, 'Você já avaliou este plantão.'],
   [/So e possivel avaliar um plantao concluido/, 'Só é possível avaliar depois que o plantão for concluído.'],
   [/Nao e possivel mudar de/, 'O plantão mudou de estado. Atualize a lista e tente de novo.'],

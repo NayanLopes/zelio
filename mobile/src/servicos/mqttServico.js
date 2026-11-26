@@ -71,7 +71,9 @@ export function assinar(filtro, receber) {
       return;
     }
     assinantesPorFiltro.delete(filtro);
-    if (cliente.connected) cliente.unsubscribe(filtro);
+    setTimeout(() => {
+      if (!assinantesPorFiltro.has(filtro) && cliente.connected) cliente.unsubscribe(filtro);
+    }, 0);
   };
 }
 

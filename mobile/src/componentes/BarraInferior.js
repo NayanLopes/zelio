@@ -18,7 +18,8 @@ const SECOES = {
     { rota: 'Conta', rotulo: 'Conta' },
   ],
   admin: [
-    { rota: 'CadastrosDeCuidadores', rotulo: 'Cadastros' },
+    { rota: 'CadastrosDeCuidadores', rotulo: 'Cuidadores' },
+    { rota: 'VerificacaoDeFamilias', rotulo: 'Famílias' },
     { rota: 'Conta', rotulo: 'Conta' },
   ],
 };

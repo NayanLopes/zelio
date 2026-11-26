@@ -24,6 +24,12 @@ export async function remover(plantao) {
   avisarMudanca(plantao);
 }
 
+export async function registrar(plantao, tipo) {
+  const atualizado = exigirObjeto(await api.post(`/plantoes/${plantao.id}/registros`, { tipo }), CAMPOS_DO_PLANTAO);
+  avisarMudanca(atualizado);
+  return atualizado;
+}
+
 export async function avaliar(id, autor, nota, comentario) {
   const corpo = { autor, nota };
   if (comentario) corpo.comentario = comentario;

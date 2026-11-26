@@ -13,6 +13,7 @@
 |---|---|---|
 | v1 | 03/09/2026 | Primeira versão, com doze requisitos funcionais |
 | v2 | 28/10/2026 | Redução de escopo para o modelo de marketplace. Saíram RF08, RF09 e RF12; a seção 8 registra o motivo de cada saída. Entraram a RN05, junto da implementação do RF10, e os requisitos RF13, RF14 e RF15 com a RN06, que levam a verificação para os dois lados (seção 1.3) |
+| v2.1 | 26/11/2026 | RF13, RF14 e RF15 implementados. Entram as regras RN06 e RN07 |
 
 A numeração dos requisitos remanescentes foi mantida. Renumerar quebraria as
 referências no documento de arquitetura, no protótipo e nos commits já feitos, e
@@ -33,7 +34,7 @@ O Zelio é um aplicativo mobile que conecta famílias a cuidadores de idosos
 autônomos verificados. O diferencial está em duas coisas: a busca por
 **especialização de cuidado** (Alzheimer, mobilidade reduzida, pós-cirúrgico) em
 vez de uma categoria genérica de "cuidador", e a **verificação documental antes
-da vitrine** — quem não foi aprovado por um administrador não aparece na busca.
+da vitrine**: quem não foi aprovado por um administrador não aparece na busca.
 
 O ciclo começa e termina no aplicativo: a família busca, escolhe, conversa,
 solicita o plantão, e depois da conclusão as duas partes se avaliam.
@@ -56,8 +57,8 @@ confiando no selo da plataforma em vez de na própria cautela. Isso é pior que
 não ter plataforma nenhuma, porque substitui uma desconfiança útil por uma
 confiança sem lastro.
 
-Daí vêm RF13, RF14 e RF15. Os três estão marcados como previstos: são decisão de
-produto tomada nesta versão, mas ainda sem validação com cuidadores — que é
+Daí vêm RF13, RF14 e RF15, implementados na sprint 5. São decisão de produto
+ainda sem validação com cuidadores, que é
 justamente quem pode dizer se isso resolve ou se o que assusta é outra coisa. A
 hipótese correspondente é a H10 do roteiro de entrevistas.
 
@@ -71,7 +72,7 @@ Estão fora do escopo, por decisão registrada na seção 8:
   medicação, alimentação e atividades;
 - acionação de emergência;
 - prontário ou plano de cuidado;
-- pagamento dentro do aplicativo — o valor é combinado e pago fora.
+- pagamento dentro do aplicativo: o valor é combinado e pago fora.
 
 O único dado de saúde tratado é uma descrição curta da condição do idoso,
 escrita pela própria família, usada para que o cuidador decida se aceita o
@@ -88,12 +89,12 @@ plantão.
 | Idoso | Beneficiário do cuidado. Não é usuário do aplicativo |
 | Administrador da plataforma | Confere documentação e aprova ou reprova cadastros |
 
-**Persona 1 — contratante.** Filho ou responsável, entre 35 e 60 anos, mora com ou
+**Persona 1: contratante.** Filho ou responsável, entre 35 e 60 anos, mora com ou
 perto do idoso, trabalha em horário comercial e precisa cobrir os períodos em que
 não pode estar presente. Parte desse público tem pouca familiaridade digital, o
 que impõe alvos de toque grandes e nenhum ícone sem rótulo de texto.
 
-**Persona 2 — cuidador.** Profissional autônomo com experiência comprovada. O
+**Persona 2: cuidador.** Profissional autônomo com experiência comprovada. O
 trabalho hoje chega por indicação, em rajadas, sem previsibilidade de agenda nem
 de renda. Busca um jeito de ser encontrado sem depender de quem se lembra dele.
 
@@ -114,9 +115,9 @@ de renda. Busca um jeito de ser encontrado sem depender de quem se lembra dele.
 | RF07 | Avaliação e comentário mútuo após a conclusão do plantão | Média | Implementado na API |
 | RF10 | Aviso à família em caso de cancelamento ou atraso do cuidador | Média | Implementado na API |
 | RF11 | Aprovação ou reprovação de cadastros de cuidadores pelo administrador | Alta | Implementado na API |
-| RF13 | Identificação verificada da família: documento com foto conferido antes de a família poder solicitar plantão | Alta | Previsto |
-| RF14 | O cuidador vê, antes de aceitar, quem é a família, o endereço aproximado, quem mais mora na casa e a reputação dela na plataforma | Alta | Previsto |
-| RF15 | Registro de início e fim do plantão pelas duas partes, formando comprovante de que o serviço ocorreu | Média | Previsto |
+| RF13 | Identificação verificada da família: documento com foto conferido antes de a família poder solicitar plantão | Alta | Implementado na API e no aplicativo |
+| RF14 | O cuidador vê, antes de aceitar, quem é a família, o endereço aproximado, quem mais mora na casa e a reputação dela na plataforma | Alta | Implementado na API e no aplicativo |
+| RF15 | Registro de início e fim do plantão pelas duas partes, formando comprovante de que o serviço ocorreu | Média | Implementado na API e no aplicativo |
 
 A coluna de situação cobre as duas partes do sistema: a API REST em `api/` e o
 aplicativo em `mobile/`. "Implementado na API" significa que existe endpoint,
@@ -157,9 +158,13 @@ destacada das demais cláusulas.
   avalia uma única vez.
 - **RN04.** Cuidadores com nota abaixo de um limite mínimo ficam sujeitos à revisão
   do administrador. O limite ainda não foi definido e depende de volume de uso.
+- **RN06.** A família só solicita plantão depois que o administrador confere o
+  documento com foto. Sem documento enviado, não há aprovação.
+- **RN07.** Início e fim do plantão são registrados pela família e pelo cuidador,
+  só com o plantão aceito, uma vez cada, e o fim depois do início.
 
-As três primeiras estão implementadas na camada de serviços da API, com teste
-automático cada uma. A tentativa de violar qualquer uma delas responde 409.
+RN01, RN02, RN03, RN06 e RN07 estão implementadas na camada de serviços da API,
+com teste automático cada uma. A tentativa de violar qualquer uma delas responde 409.
 
 ---
 
@@ -184,8 +189,9 @@ próxima versão, depois das sessões de validação.
 - **Plantão.** Período contratado de trabalho do cuidador, nas modalidades horista,
   diária ou mensal.
 - **Contratante.** Família ou responsável legal que contrata o serviço.
-- **Verificação.** Conferência dos documentos do cuidador pelo administrador. É o
-  que separa um cadastro de um perfil visível na busca.
+- **Verificação.** Conferência dos documentos pelo administrador. Para o cuidador,
+  separa um cadastro de um perfil visível na busca. Para a família, libera a
+  solicitação de plantão.
 - **Solicitação.** Pedido de plantão enviado pela família, ainda sem confirmação.
   Vira plantão confirmado quando o cuidador aceita.
 - **Especialidade.** Tipo de cuidado em que o cuidador declara ter experiência.
@@ -201,7 +207,7 @@ demanda, e deixou de tentar cobrir a execução do cuidado.
 
 | ID | Requisito | Por que saiu |
 |---|---|---|
-| RF08 | Painel de acompanhamento diário preenchido pelo cuidador | Punha o aplicativo dentro da execução do serviço. Exigia tratar dado de saúde de forma contínua, o que muda a base legal e a arquitetura inteira, e dependia de o cuidador preencher um formulário todo dia — hipótese de maior risco do projeto e não verificada |
+| RF08 | Painel de acompanhamento diário preenchido pelo cuidador | Punha o aplicativo dentro da execução do serviço. Exigia tratar dado de saúde de forma contínua, o que muda a base legal e a arquitetura inteira, e dependia de o cuidador preencher um formulário todo dia, a hipótese de maior risco do projeto, ainda não verificada |
 | RF09 | Botão de emergência durante o plantão | Cria expectativa de resposta que a plataforma não tem como honrar. Um botão de socorro que só envia notificação é pior que não ter botão, porque desloca a ligação para o SAMU |
 | RF12 | Histórico de plantões por cuidador e por família | Prioridade baixa desde a v1. Com o escopo reduzido, a listagem de plantões por status já atende o que a tela precisa |
 

@@ -6,8 +6,8 @@ const listar = () => db.prepare('SELECT * FROM familias ORDER BY responsavel').a
 
 function inserir(dados) {
   const info = db.prepare(`
-    INSERT INTO familias (responsavel, email, telefone, cidade, bairro) VALUES (?, ?, ?, ?, ?)
-  `).run(dados.responsavel, dados.email, dados.telefone, dados.cidade, dados.bairro);
+    INSERT INTO familias (responsavel, email, telefone, cidade, bairro, moradores) VALUES (?, ?, ?, ?, ?, ?)
+  `).run(dados.responsavel, dados.email, dados.telefone, dados.cidade, dados.bairro, dados.moradores ?? null);
   return Number(info.lastInsertRowid);
 }
 
@@ -39,9 +39,24 @@ const atualizarIdoso = (idosoId, campos, valores) =>
 
 const removerIdoso = (idosoId) => db.prepare('DELETE FROM idosos WHERE id = ?').run(idosoId);
 
+const registrarDocumento = (id, quando) =>
+  db.prepare(`UPDATE familias SET documento_enviado_em = ?, status_verificacao = 'pendente' WHERE id = ?`)
+    .run(quando, id);
+
+const definirStatusVerificacao = (id, status) =>
+  db.prepare('UPDATE familias SET status_verificacao = ? WHERE id = ?').run(status, id);
+
+const reputacaoDe = (familiaId) => db.prepare(`
+  SELECT AVG(a.nota) AS media, COUNT(a.id) AS total
+  FROM avaliacoes a
+  JOIN plantoes p ON p.id = a.plantao_id
+  JOIN idosos i ON i.id = p.idoso_id
+  WHERE i.familia_id = ? AND a.autor = 'cuidador'
+`).get(familiaId);
+
 const contarPlantoesDoIdoso = (idosoId) =>
   db.prepare('SELECT COUNT(*) AS n FROM plantoes WHERE idoso_id = ?').get(idosoId).n;
 
 module.exports = { buscarPorId, listar, inserir, atualizar, remover, contarPlantoesEmAberto,
                    listarIdosos, buscarIdoso, inserirIdoso, atualizarIdoso, removerIdoso,
-                   contarPlantoesDoIdoso };
+                   contarPlantoesDoIdoso, registrarDocumento, definirStatusVerificacao, reputacaoDe };

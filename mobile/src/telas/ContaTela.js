@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import Botao from '../componentes/Botao';
 import Campo from '../componentes/Campo';
 import { Carregando, Falha } from '../componentes/EstadoDaLista';
+import Faixa from '../componentes/Faixa';
 import Tela from '../componentes/Tela';
 import { useAviso } from '../contexto/AvisoContexto';
 import { useSessao } from '../contexto/SessaoContexto';
@@ -21,7 +22,47 @@ const ESQUEMA = {
   telefone: [regra.obrigatorio, regra.telefone, regra.tamanhoMaximo(20)],
   cidade: [regra.obrigatorio, regra.tamanhoMaximo(80)],
   bairro: [regra.obrigatorio, regra.tamanhoMaximo(80)],
+  moradores: [regra.tamanhoMaximo(300)],
 };
+
+const FAIXA_DA_VERIFICACAO = {
+  pendente: { tipo: 'alerta', titulo: 'Identidade em análise', texto: 'Você só pode solicitar plantão depois que a administração conferir seu documento com foto.' },
+  aprovado: { tipo: 'sucesso', titulo: 'Identidade verificada', texto: 'Os cuidadores veem que sua identidade foi conferida.' },
+  reprovado: { tipo: 'erro', titulo: 'Documento recusado', texto: 'Envie um novo documento com foto para outra análise.' },
+};
+
+function VerificacaoDaFamilia({ familia, aoMudar }) {
+  const aviso = useAviso();
+  const { ocupado, executar } = useAcao();
+  const faixa = FAIXA_DA_VERIFICACAO[familia.status_verificacao] ?? FAIXA_DA_VERIFICACAO.pendente;
+  const aguardando = familia.status_verificacao === 'pendente' && familia.documento_enviado_em;
+
+  async function enviar() {
+    await executar('documento', async () => {
+      try {
+        await familiasRepositorio.enviarDocumento(familia.id);
+        aviso.sucesso('Documento enviado para análise.');
+        await aoMudar();
+      } catch (erro) {
+        aviso.erro(mensagemDoErro(erro));
+      }
+    });
+  }
+
+  return (
+    <>
+      <Text style={base.subtitulo}>Verificação de identidade</Text>
+      <Faixa
+        tipo={faixa.tipo}
+        titulo={faixa.titulo}
+        texto={aguardando ? 'Documento recebido. Aguarde a conferência da administração.' : faixa.texto}
+      />
+      {familia.status_verificacao !== 'aprovado' && !aguardando ? (
+        <Botao titulo="Enviar documento com foto" variante="secundario" aoPressionar={enviar} carregando={ocupado} />
+      ) : null}
+    </>
+  );
+}
 
 function DadosDaFamilia() {
   const { usuario } = useSessao();
@@ -30,7 +71,12 @@ function DadosDaFamilia() {
   );
   if (consulta.carregando) return <Carregando />;
   if (!consulta.dados) return <Falha erro={consulta.erro} aoTentarDeNovo={consulta.tentarDeNovo} />;
-  return <FormularioDaFamilia familia={consulta.dados} />;
+  return (
+    <>
+      <VerificacaoDaFamilia familia={consulta.dados} aoMudar={consulta.recarregar} />
+      <FormularioDaFamilia familia={consulta.dados} />
+    </>
+  );
 }
 
 function FormularioDaFamilia({ familia }) {
@@ -38,7 +84,11 @@ function FormularioDaFamilia({ familia }) {
   const aviso = useAviso();
   const { ocupado, executar } = useAcao();
   const [valores, setValores] = useState({
-    responsavel: familia.responsavel, telefone: familia.telefone, cidade: familia.cidade, bairro: familia.bairro,
+    responsavel: familia.responsavel,
+    telefone: familia.telefone,
+    cidade: familia.cidade,
+    bairro: familia.bairro,
+    moradores: familia.moradores ?? '',
   });
   const [erros, setErros] = useState({});
 
@@ -58,6 +108,7 @@ function FormularioDaFamilia({ familia }) {
           telefone: valores.telefone.trim(),
           cidade: valores.cidade.trim(),
           bairro: valores.bairro.trim(),
+          ...(valores.moradores.trim() ? { moradores: valores.moradores.trim() } : {}),
         });
         renomear(atualizada.responsavel);
         aviso.sucesso('Dados atualizados.');
@@ -79,6 +130,9 @@ function FormularioDaFamilia({ familia }) {
         editable={!ocupado} />
       <Campo rotulo="Bairro" value={valores.bairro} onChangeText={mudar('bairro')} erro={erros.bairro}
         editable={!ocupado} />
+      <Campo rotulo="Quem mora na casa (opcional)" value={valores.moradores} onChangeText={mudar('moradores')}
+        erro={erros.moradores} multiline maxLength={300}
+        ajuda="O cuidador vê esta informação antes de aceitar um plantão." editable={!ocupado} />
       <Botao titulo="Salvar alterações" aoPressionar={salvar} carregando={ocupado} />
     </>
   );
