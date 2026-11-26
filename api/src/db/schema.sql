@@ -1,5 +1,6 @@
 PRAGMA foreign_keys = ON;
 
+DROP TABLE IF EXISTS registros;
 DROP TABLE IF EXISTS sessoes;
 DROP TABLE IF EXISTS usuarios;
 DROP TABLE IF EXISTS avisos;
@@ -55,6 +56,10 @@ CREATE TABLE familias (
   telefone    TEXT    NOT NULL,
   cidade      TEXT    NOT NULL,
   bairro      TEXT    NOT NULL,
+  moradores   TEXT,
+  status_verificacao   TEXT NOT NULL DEFAULT 'pendente'
+                       CHECK (status_verificacao IN ('pendente','aprovado','reprovado')),
+  documento_enviado_em TEXT,
   criado_em   TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -103,6 +108,15 @@ CREATE TABLE avisos (
 );
 
 CREATE INDEX idx_avisos_plantao ON avisos (plantao_id, criado_em);
+
+CREATE TABLE registros (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  plantao_id    INTEGER NOT NULL REFERENCES plantoes(id) ON DELETE CASCADE,
+  parte         TEXT    NOT NULL CHECK (parte IN ('familia','cuidador')),
+  tipo          TEXT    NOT NULL CHECK (tipo IN ('inicio','fim')),
+  registrado_em TEXT    NOT NULL,
+  UNIQUE (plantao_id, parte, tipo)
+);
 
 CREATE TABLE usuarios (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

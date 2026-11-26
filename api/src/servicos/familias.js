@@ -2,7 +2,15 @@
 const AppError = require('../erros/AppError');
 const repo = require('../repositorios/familias');
 
-const montar = (f) => ({ ...f, idosos: repo.listarIdosos(f.id) });
+function reputacao(familiaId) {
+  const r = repo.reputacaoDe(familiaId);
+  return {
+    nota_media: r.media === null ? null : Math.round(r.media * 10) / 10,
+    total_avaliacoes: r.total,
+  };
+}
+
+const montar = (f) => ({ ...f, ...reputacao(f.id), idosos: repo.listarIdosos(f.id) });
 
 function buscarPorId(id) {
   const f = repo.buscarPorId(id);
@@ -18,7 +26,7 @@ function criar(dados) {
   return buscarPorId(repo.inserir(dados));
 }
 
-const ATUALIZAVEIS = ['responsavel', 'telefone', 'cidade', 'bairro'];
+const ATUALIZAVEIS = ['responsavel', 'telefone', 'cidade', 'bairro', 'moradores'];
 
 function atualizar(id, dados) {
   buscarPorId(id);
@@ -34,6 +42,21 @@ function remover(id) {
     throw AppError.conflito('Nao e possivel remover uma familia com plantoes em aberto');
   }
   repo.remover(id);
+}
+
+function enviarDocumento(id) {
+  buscarPorId(id);
+  repo.registrarDocumento(id, new Date().toISOString());
+  return buscarPorId(id);
+}
+
+function definirVerificacao(id, status) {
+  const f = buscarPorId(id);
+  if (status === 'aprovado' && !f.documento_enviado_em) {
+    throw AppError.conflito('A familia ainda nao enviou o documento com foto');
+  }
+  repo.definirStatusVerificacao(id, status);
+  return buscarPorId(id);
 }
 
 function listarIdosos(familiaId) {
@@ -77,5 +100,6 @@ function removerIdoso(familiaId, idosoId) {
   repo.removerIdoso(idosoId);
 }
 
-module.exports = { listar, buscarPorId, criar, atualizar, remover,
+module.exports = { listar, buscarPorId, criar, atualizar, remover, reputacao,
+                   enviarDocumento, definirVerificacao,
                    listarIdosos, adicionarIdoso, buscarIdoso, atualizarIdoso, removerIdoso };

@@ -3,6 +3,7 @@ const AppError = require('../erros/AppError');
 const repo = require('../repositorios/plantoes');
 const avaliacoesRepo = require('../repositorios/avaliacoes');
 const avisosRepo = require('../repositorios/avisos');
+const registrosRepo = require('../repositorios/registros');
 const cuidadores = require('./cuidadores');
 const familias = require('./familias');
 
@@ -20,10 +21,11 @@ function montar(linha) {
   return {
     ...linha,
     idoso,
-    familia: repo.familiaResumida(idoso.familia_id),
+    familia: { ...repo.familiaResumida(idoso.familia_id), ...familias.reputacao(idoso.familia_id) },
     cuidador: repo.cuidadorResumido(linha.cuidador_id),
     avaliacoes: avaliacoesRepo.resumoDoPlantao(linha.id),
     avisos: avisosRepo.resumoDoPlantao(linha.id),
+    registros: registrosRepo.doPlantao(linha.id),
     proximos_status: TRANSICOES[linha.status],
   };
 }
@@ -59,7 +61,10 @@ function calcularValor(cuidador, dados) {
 
 function criar(dados) {
   const cuidador = cuidadores.buscarPorId(dados.cuidador_id);
-  familias.buscarIdoso(dados.idoso_id);
+  const idoso = familias.buscarIdoso(dados.idoso_id);
+  if (familias.buscarPorId(idoso.familia_id).status_verificacao !== 'aprovado') {
+    throw AppError.conflito('A familia ainda nao foi verificada pelo administrador');
+  }
 
   if (cuidador.status_verificacao !== 'aprovado') {
     throw AppError.conflito('Este cuidador ainda nao foi aprovado pelo administrador');
