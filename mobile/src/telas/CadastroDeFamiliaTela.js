@@ -15,6 +15,7 @@ const ESQUEMA = {
   telefone: [regra.obrigatorio, regra.telefone, regra.tamanhoMaximo(20)],
   cidade: [regra.obrigatorio, regra.tamanhoMaximo(80)],
   bairro: [regra.obrigatorio, regra.tamanhoMaximo(80)],
+  moradores: [regra.tamanhoMaximo(300)],
   senha: [regra.obrigatorio, regra.tamanhoMinimo(6), regra.tamanhoMaximo(72)],
 };
 
@@ -23,7 +24,7 @@ export default function CadastroDeFamiliaTela() {
   const aviso = useAviso();
   const { ocupado, executar } = useAcao();
   const [valores, setValores] = useState({
-    responsavel: '', email: '', telefone: '', cidade: '', bairro: '', senha: '',
+    responsavel: '', email: '', telefone: '', cidade: '', bairro: '', moradores: '', senha: '',
   });
   const [erros, setErros] = useState({});
   const [falha, setFalha] = useState(null);
@@ -47,10 +48,11 @@ export default function CadastroDeFamiliaTela() {
           telefone: valores.telefone.trim(),
           cidade: valores.cidade.trim(),
           bairro: valores.bairro.trim(),
+          ...(valores.moradores.trim() ? { moradores: valores.moradores.trim() } : {}),
           senha: valores.senha,
         });
         await entrar(email, valores.senha);
-        aviso.sucesso('Conta criada. Agora cadastre quem vai receber o cuidado.');
+        aviso.sucesso('Conta criada. Envie seu documento com foto em Minha conta para poder solicitar plantão.');
       } catch (erro) {
         if (erro.tipo === 'validacao' && erro.detalhes) setErros(errosDoServidor(erro.detalhes));
         setFalha(mensagemDoErro(erro));
@@ -71,6 +73,9 @@ export default function CadastroDeFamiliaTela() {
         editable={!ocupado} />
       <Campo rotulo="Bairro" value={valores.bairro} onChangeText={mudar('bairro')} erro={erros.bairro}
         editable={!ocupado} />
+      <Campo rotulo="Quem mora na casa (opcional)" value={valores.moradores} onChangeText={mudar('moradores')}
+        erro={erros.moradores} multiline maxLength={300}
+        ajuda="Por exemplo: eu, meu pai e um cachorro. O cuidador vê isso antes de aceitar." editable={!ocupado} />
       <Campo rotulo="Crie uma senha" value={valores.senha} onChangeText={mudar('senha')} erro={erros.senha}
         ajuda="Pelo menos 6 caracteres." secureTextEntry editable={!ocupado} />
       <Botao titulo="Criar conta" aoPressionar={enviar} carregando={ocupado} />

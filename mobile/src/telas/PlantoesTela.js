@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 import Botao from '../componentes/Botao';
 import CartaoDePlantao from '../componentes/CartaoDePlantao';
@@ -44,7 +44,11 @@ export default function PlantoesTela({ navigation, route }) {
   const consulta = useConsulta(useCallback(() => plantoesRepositorio.listar(status), [status]));
   const { recarregar } = consulta;
 
-  useEffect(() => observarMudancas(usuario, recarregar), [usuario, recarregar]);
+  const recarregarAtual = useRef(recarregar);
+  useEffect(() => {
+    recarregarAtual.current = recarregar;
+  }, [recarregar]);
+  useEffect(() => observarMudancas(usuario, () => recarregarAtual.current()), [usuario]);
 
   async function mudar(plantao, novo) {
     const mudanca = MUDANCAS[novo];
@@ -53,6 +57,18 @@ export default function PlantoesTela({ navigation, route }) {
       try {
         await plantoesRepositorio.mudarStatus(plantao.id, novo);
         aviso.sucesso(mudanca.sucesso);
+      } catch (erro) {
+        aviso.erro(mensagemDoErro(erro));
+      }
+      await recarregar();
+    });
+  }
+
+  async function registrar(plantao, tipo) {
+    await executar(`${tipo}-registro-${plantao.id}`, async () => {
+      try {
+        await plantoesRepositorio.registrar(plantao, tipo);
+        aviso.sucesso(tipo === 'inicio' ? 'Início registrado.' : 'Fim registrado.');
       } catch (erro) {
         aviso.erro(mensagemDoErro(erro));
       }
@@ -84,8 +100,20 @@ export default function PlantoesTela({ navigation, route }) {
       lado === 'cuidador' || (novo !== 'aceito' && novo !== 'recusado'));
     const jaAvaliou = plantao.avaliacoes.some((a) => a.autor === lado);
     const nomeDoOutro = lado === 'familia' ? plantao.cuidador.nome : plantao.familia?.responsavel ?? 'Família';
+    const meus = (plantao.registros ?? []).filter((r) => r.parte === lado);
+    const proximoRegistro = !meus.some((r) => r.tipo === 'inicio') ? 'inicio'
+      : !meus.some((r) => r.tipo === 'fim') ? 'fim' : null;
     return (
       <>
+        {plantao.status === 'aceito' && proximoRegistro ? (
+          <Botao
+            compacto
+            titulo={proximoRegistro === 'inicio' ? 'Registrar início' : 'Registrar fim'}
+            carregando={ocupadoCom === `${proximoRegistro}-registro-${plantao.id}`}
+            desabilitado={ocupado}
+            aoPressionar={() => registrar(plantao, proximoRegistro)}
+          />
+        ) : null}
         {permitidas.map((novo) => (
           <Botao
             key={novo}

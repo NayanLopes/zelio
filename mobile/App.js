@@ -23,6 +23,7 @@ import MeuCadastroTela from './src/telas/MeuCadastroTela';
 import PerfilDoCuidadorTela from './src/telas/PerfilDoCuidadorTela';
 import PlantoesTela from './src/telas/PlantoesTela';
 import SolicitarPlantaoTela from './src/telas/SolicitarPlantaoTela';
+import VerificacaoDeFamiliasTela from './src/telas/VerificacaoDeFamiliasTela';
 import { base, cores, espaco } from './src/tema';
 
 const Pilha = createStackNavigator();
@@ -112,9 +113,12 @@ function Navegacao() {
         {!usuario ? telasDeEntrada() : null}
         {usuario?.papel === 'familia' ? telasDaFamilia() : null}
         {usuario?.papel === 'cuidador' ? telasDoCuidador() : null}
-        {usuario?.papel === 'admin'
-          ? <Pilha.Screen name="CadastrosDeCuidadores" component={CadastrosDeCuidadoresTela} options={{ title: 'Cadastros de cuidadores' }} />
-          : null}
+        {usuario?.papel === 'admin' ? (
+          <>
+            <Pilha.Screen name="CadastrosDeCuidadores" component={CadastrosDeCuidadoresTela} options={{ title: 'Cadastros de cuidadores' }} />
+            <Pilha.Screen name="VerificacaoDeFamilias" component={VerificacaoDeFamiliasTela} options={{ title: 'Verificação de famílias' }} />
+          </>
+        ) : null}
         {usuario && usuario.papel !== 'admin' ? telasEmComum() : null}
         {usuario ? <Pilha.Screen name="Conta" component={ContaTela} options={{ title: 'Minha conta' }} /> : null}
       </Pilha.Navigator>

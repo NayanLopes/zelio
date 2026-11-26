@@ -38,11 +38,12 @@ export default function SolicitarPlantaoTela({ navigation, route }) {
   const [falha, setFalha] = useState(null);
 
   const consulta = useConsulta(useCallback(async () => {
-    const [cuidador, idosos] = await Promise.all([
+    const [cuidador, idosos, familia] = await Promise.all([
       cuidadoresRepositorio.porId(cuidadorId),
       familiasRepositorio.idosos(usuario.familia_id),
+      familiasRepositorio.porId(usuario.familia_id),
     ]);
-    return { cuidador, idosos };
+    return { cuidador, idosos, familia };
   }, [cuidadorId, usuario.familia_id]));
 
   const mudar = (campo, mascara) => (texto) => {
@@ -53,7 +54,8 @@ export default function SolicitarPlantaoTela({ navigation, route }) {
   if (consulta.carregando) return <Tela><Carregando /></Tela>;
   if (!consulta.dados) return <Tela><Falha erro={consulta.erro} aoTentarDeNovo={consulta.tentarDeNovo} /></Tela>;
 
-  const { cuidador, idosos } = consulta.dados;
+  const { cuidador, idosos, familia } = consulta.dados;
+  const verificada = familia.status_verificacao === 'aprovado';
   const idosoEscolhido = idosos.some((i) => i.id === idosoId) ? idosoId : (idosos.length === 1 ? idosos[0].id : null);
   const inicioIso = dataParaIso(valores.dataInicio);
   const fimIso = dataParaIso(valores.dataFim);
@@ -163,7 +165,14 @@ export default function SolicitarPlantaoTela({ navigation, route }) {
         <Text style={base.textoSuave}>O valor definitivo é calculado pelo servidor e aparece na confirmação.</Text>
       </View>
 
-      <Botao titulo="Enviar solicitação" aoPressionar={enviar} carregando={ocupado} />
+      {verificada ? null : (
+        <Faixa
+          tipo="alerta"
+          titulo="Identidade ainda não verificada"
+          texto="Envie seu documento com foto em Minha conta. A solicitação fica disponível depois da aprovação."
+        />
+      )}
+      <Botao titulo="Enviar solicitação" aoPressionar={enviar} carregando={ocupado} desabilitado={!verificada} />
     </Tela>
   );
 }
