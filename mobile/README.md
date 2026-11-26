@@ -59,16 +59,17 @@ telas  →  repositorios  →  servicos  →  API, broker, armazenamento
 | Cadastro de cuidador | cuidador | `GET /especialidades`, `POST /cuidadores` |
 | Encontrar cuidador | família | `GET /especialidades`, `GET /cuidadores` |
 | Perfil do cuidador | família | `GET /cuidadores/:id`, `GET /cuidadores/:id/avaliacoes` |
-| Solicitar plantão | família | `GET /familias/:id/idosos`, `POST /plantoes` |
-| Meus plantões | família | `GET /plantoes`, `PATCH /plantoes/:id/status`, `DELETE /plantoes/:id` |
+| Solicitar plantão | família | `GET /familias/:id`, `GET /familias/:id/idosos`, `POST /plantoes` |
+| Meus plantões | família | `GET /plantoes`, `PATCH /plantoes/:id/status`, `POST /plantoes/:id/registros`, `DELETE /plantoes/:id` |
 | Quem recebe o cuidado | família | `GET`, `POST`, `PATCH` e `DELETE` em `/familias/:id/idosos` |
-| Solicitações e plantões | cuidador | `GET /plantoes`, `PATCH /plantoes/:id/status`, `DELETE /plantoes/:id` |
+| Solicitações e plantões | cuidador | `GET /plantoes`, `PATCH /plantoes/:id/status`, `POST /plantoes/:id/registros`, `DELETE /plantoes/:id` |
 | Avisar a família | cuidador | `POST /plantoes/:id/avisos` |
 | Meu cadastro | cuidador | `GET` e `PATCH /cuidadores/:id`, `GET` e `POST /cuidadores/:id/documentos` |
 | Avaliar | família e cuidador | `POST /plantoes/:id/avaliacoes` |
 | Conversas e Conversa | família e cuidador | MQTT, sem endpoint |
 | Cadastros de cuidadores | administrador | `GET /cuidadores`, `PATCH /cuidadores/:id/verificacao`, `DELETE /cuidadores/:id` |
-| Minha conta | todos | `GET` e `PATCH /familias/:id`, `DELETE /sessoes` |
+| Verificação de famílias | administrador | `GET /familias`, `PATCH /familias/:id/verificacao` |
+| Minha conta | todos | `GET` e `PATCH /familias/:id`, `POST /familias/:id/documento`, `DELETE /sessoes` |
 
 ## Sessão e armazenamento
 
