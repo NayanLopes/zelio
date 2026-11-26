@@ -38,11 +38,12 @@ familias ──< idosos ──< plantoes >── cuidadores ──< documentos
 | `cuidadores` | Profissional autônomo. Só aparece na busca depois de aprovado. |
 | `especialidades` | Condição clínica atendida. Relacionamento N:N com cuidadores. |
 | `documentos` | Comprovantes enviados para verificação. |
-| `familias` | Quem contrata. |
+| `familias` | Quem contrata. Só solicita plantão depois de verificada pelo administrador. |
 | `idosos` | Beneficiário do cuidado. Pertence a uma família. |
 | `plantoes` | O serviço contratado. Liga um cuidador a um idoso. |
 | `avaliacoes` | Nota e comentário após a conclusão. Uma por lado. |
 | `avisos` | Atraso ou cancelamento comunicado pelo cuidador durante um plantão aceito. |
+| `registros` | Início e fim do plantão, registrados por cada uma das partes. |
 | `usuarios` | Credencial de acesso, ligada a uma família, a um cuidador, ou a ninguém no caso do administrador. |
 | `sessoes` | Token ativo. Guarda o resumo do token, nunca o token em si. |
 
@@ -97,11 +98,13 @@ lista de bloqueio à parte.
 | GET | `/cuidadores/:id/avaliacoes` | Avaliações recebidas |
 | GET | `/familias` | Lista famílias |
 | GET | `/familias/:id` | Uma família, com seus idosos |
-| POST | `/familias` | Cadastra |
+| POST | `/familias` | Cadastra. Aceita `moradores`, quem mora na casa |
 | PATCH | `/familias/:id` | Atualiza |
 | DELETE | `/familias/:id` | Remove |
 | GET | `/familias/:id/idosos` | Idosos da família |
 | POST | `/familias/:id/idosos` | Cadastra idoso |
+| POST | `/familias/:id/documento` | Família envia o documento com foto e volta para a fila de análise |
+| PATCH | `/familias/:id/verificacao` | Administrador aprova ou reprova. 409 ao aprovar sem documento |
 | PATCH | `/familias/:id/idosos/:idosoId` | Atualiza nome, idade ou condição |
 | DELETE | `/familias/:id/idosos/:idosoId` | Remove. 409 se o idoso já teve plantão |
 | POST | `/sessoes` | Entra e devolve o token |
@@ -116,6 +119,7 @@ lista de bloqueio à parte.
 | POST | `/plantoes/:id/avaliacoes` | Avalia. 409 se não concluído |
 | GET | `/plantoes/:id/avisos` | Avisos do plantão, mais recente primeiro |
 | POST | `/plantoes/:id/avisos` | Avisa atraso ou cancelamento. 409 se o plantão não estiver `aceito` |
+| POST | `/plantoes/:id/registros` | Registra `inicio` ou `fim` pelo lado de quem chama. 409 fora de `aceito`, repetido ou fim antes do início |
 
 O arquivo `requests.http` tem exemplos prontos de cada caso, inclusive os que devem falhar.
 
@@ -140,6 +144,20 @@ recusado, concluido, cancelado → (encerrado)
 **RN03 — avaliação só depois da conclusão.** Avaliar plantão que não está
 `concluido` responde 409. Cada lado avalia uma vez, garantido também por
 `UNIQUE (plantao_id, autor)` no banco.
+
+**RN06 — família verificada antes de solicitar.** `POST /plantoes` responde 409
+quando a família do idoso não está `aprovado`. O administrador só aprova quem já
+enviou o documento com foto, e um documento novo devolve a família para a fila.
+
+**RN07 — registro de início e fim.** Só a família e o cuidador do plantão
+registram, só com o plantão `aceito`, uma vez cada tipo, e o fim depois do
+próprio início. Os registros das duas partes formam o comprovante de que o
+serviço ocorreu (RF15).
+
+**O cuidador vê a família antes de aceitar.** Cada plantão traz, no resumo da
+família, o bairro, a cidade, quem mora na casa, o estado da verificação e a
+reputação, calculada só com as notas dadas por cuidadores. Telefone e e-mail
+ficam fora do resumo (RF14).
 
 **RN05 — aviso só em plantão aceito.** Antes do aceite não existe compromisso a
 quebrar, e depois de encerrado não há mais o que avisar. Avisar fora do estado
@@ -198,7 +216,7 @@ src/
     driver.js            adaptador entre better-sqlite3 e node:sqlite
     schema.sql           tabelas, chaves estrangeiras e CHECKs
     seed.js              recria o banco com dados de exemplo
-testes/regras.test.js    25 testes das regras de negócio
+testes/regras.test.js    29 testes das regras de negócio
 requests.http            exemplos de requisição
 ```
 

@@ -73,8 +73,12 @@ Modalidade, quem vai ser cuidado, período e total.
 |---|---|
 | Carregar o cuidador e seus valores | `GET /cuidadores/:id` |
 | Carregar os idosos da família | `GET /familias/:id/idosos` |
+| Conferir se a família já foi verificada | `GET /familias/:id` |
 | Cadastrar um idoso novo | navega para a tela 10 |
 | Enviar a solicitação | `POST /plantoes` |
+
+Enquanto a família não estiver verificada (RF13), a tela explica o motivo e
+desabilita o envio. Se a requisição chegar mesmo assim, a API responde 409.
 
 O campo de total é exibido, mas não enviado: o servidor calcula `valor_total` a
 partir da modalidade, do período e da tabela do cuidador. A resposta 201 traz o
@@ -98,6 +102,7 @@ Lista com os estados: aguardando resposta, confirmado, concluído.
 | Filtrar por estado | `GET /plantoes?status=solicitado` |
 | Cancelar | `PATCH /plantoes/:id/status` com `{"status":"cancelado"}` |
 | Marcar como concluído | `PATCH /plantoes/:id/status` com `{"status":"concluido"}` |
+| Registrar início ou fim | `POST /plantoes/:id/registros` |
 | Excluir plantão recusado ou cancelado | `DELETE /plantoes/:id` |
 
 A API devolve só os plantões de quem está autenticado, então a tela não envia
@@ -126,8 +131,13 @@ Resposta `409` significa que o plantão não está concluído ou que a família 
 | Aceitar | `PATCH /plantoes/:id/status` com `{"status":"aceito"}` |
 | Recusar | `PATCH /plantoes/:id/status` com `{"status":"recusado"}` |
 | Marcar como concluído | `PATCH /plantoes/:id/status` com `{"status":"concluido"}` |
+| Registrar início ou fim | `POST /plantoes/:id/registros` com `{"tipo":"inicio"}` ou `{"tipo":"fim"}` |
 | Avisar atraso ou cancelamento | `POST /plantoes/:id/avisos` |
 | Avaliar a família | `POST /plantoes/:id/avaliacoes` com `{"autor":"cuidador", ...}` |
+
+Antes de aceitar, o cartão mostra a família que vem em cada plantão (RF14):
+responsável, bairro e cidade, quem mora na casa, se a identidade foi verificada
+e a nota dada por outros cuidadores.
 
 ### 8. Meu cadastro (cuidador)
 
@@ -175,7 +185,8 @@ Resposta `409` na exclusão significa que a pessoa já teve plantão registrado.
 | Ação na tela | Endpoint |
 |---|---|
 | Carregar os dados da família | `GET /familias/:id` |
-| Atualizar os dados da família | `PATCH /familias/:id` |
+| Atualizar os dados da família, incluindo quem mora na casa | `PATCH /familias/:id` |
+| Enviar o documento com foto | `POST /familias/:id/documento` |
 
 ### 12. Cadastros de cuidadores (administrador)
 
@@ -184,6 +195,13 @@ Resposta `409` na exclusão significa que a pessoa já teve plantão registrado.
 | Listar todos os cadastros | `GET /cuidadores?incluir_nao_aprovados=true` |
 | Aprovar ou reprovar | `PATCH /cuidadores/:id/verificacao` |
 | Excluir | `DELETE /cuidadores/:id` |
+
+### 13. Verificação de famílias (administrador)
+
+| Ação na tela | Endpoint |
+|---|---|
+| Listar as famílias | `GET /familias` |
+| Aprovar ou reprovar | `PATCH /familias/:id/verificacao` |
 
 ## Resumo da cobertura
 
@@ -200,7 +218,10 @@ Resposta `409` na exclusão significa que a pessoa já teve plantão registrado.
 | `GET`/`POST /cuidadores/:id/documentos` | 8 |
 | `GET /cuidadores/:id/avaliacoes` | 2 |
 | `POST /familias` | 9 |
-| `GET`/`PATCH /familias/:id` | 11 |
+| `GET /familias` | 13 |
+| `GET`/`PATCH /familias/:id` | 4, 11 |
+| `POST /familias/:id/documento` | 11 |
+| `PATCH /familias/:id/verificacao` | 13 |
 | `GET`/`POST /familias/:id/idosos` | 4, 10 |
 | `PATCH`/`DELETE /familias/:id/idosos/:idosoId` | 10 |
 | `GET /plantoes` | 5, 7 |
@@ -209,5 +230,6 @@ Resposta `409` na exclusão significa que a pessoa já teve plantão registrado.
 | `DELETE /plantoes/:id` | 5, 7 |
 | `POST /plantoes/:id/avaliacoes` | 6, 7 |
 | `POST /plantoes/:id/avisos` | 7 |
+| `POST /plantoes/:id/registros` | 5, 7 |
 
 A primeira rodada do protótipo, em HTML, está em [`../prototipo/index.html`](../prototipo/index.html).
