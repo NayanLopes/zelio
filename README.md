@@ -175,6 +175,8 @@ EXPO_PUBLIC_API_URL=http://192.168.0.10:3000
 
 No Windows, `ipconfig` mostra o IP no campo "Endereço IPv4". O firewall precisa permitir a entrada na porta 3000. Depois de alterar o `.env`, reinicie com `npx expo start -c`.
 
+**Versão publicada:** a API também roda em `https://zelio-api.onrender.com`, que pode ser usada no `.env` no lugar do IP local. O APK Android é gerado com `eas build -p android --profile preview`, já apontado para essa URL. O plano gratuito do Render desliga a API depois de 15 minutos sem acesso: o primeiro acesso seguinte demora perto de um minuto, e o banco volta aos dados de exemplo a cada reinício. Para os dados continuarem entre reinícios, rode a API localmente.
+
 A organização do código, a relação de telas e o uso de cada tecnologia estão em [`mobile/README.md`](mobile/README.md). O mapa de cada tela para o endpoint que ela chama está em [`docs/telas-e-endpoints.md`](docs/telas-e-endpoints.md).
 
 ### Organização Git
